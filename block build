@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEGO Stud Viewer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="viewer" aria-label="Rotating LEGO-style stud plate">
+    <div class="caption">LEGO STUD VIEWER</div>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xff799a);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(7, 6, 8);
+    camera.lookAt(0, 0.2, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x554477, 2));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    dirLight.position.set(6, 10, 7);
+    scene.add(dirLight);
+
+    function createLegoStudGrid(sizeX, sizeZ, colorHex) {
+      const count = sizeX * sizeZ;
+      const brickGeo = new THREE.BoxGeometry(0.96, 0.28, 0.96);
+      const studGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.12, 16);
+      const material = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.4,
+        metalness: 0.05
+      });
+      const bricks = new THREE.InstancedMesh(brickGeo, material, count);
+      const studs = new THREE.InstancedMesh(studGeo, material, count);
+      const dummy = new THREE.Object3D();
+
+      let index = 0;
+      for (let x = 0; x < sizeX; x++) {
+        for (let z = 0; z < sizeZ; z++) {
+          const xPosition = x - (sizeX - 1) / 2;
+          const zPosition = z - (sizeZ - 1) / 2;
+
+          dummy.position.set(xPosition, 0.14, zPosition);
+          dummy.updateMatrix();
+          bricks.setMatrixAt(index, dummy.matrix);
+
+          dummy.position.set(xPosition, 0.34, zPosition);
+          dummy.updateMatrix();
+          studs.setMatrixAt(index, dummy.matrix);
+          index++;
+        }
+      }
+
+      const group = new THREE.Group();
+      group.add(bricks, studs);
+      return group;
+    }
+
+    const basePlate = createLegoStudGrid(6, 6, 0x7c5dfa);
+    scene.add(basePlate);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      basePlate.rotation.y += 0.005;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+  </script>
+</body>
+</html>
